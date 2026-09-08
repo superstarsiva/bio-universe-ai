@@ -1,5 +1,21 @@
 # BioUniverse
 
+## Free local AI on this laptop
+
+Local mode uses Ollama and `gemma3:4b` for both chat and image analysis. It makes no OpenAI requests, uses no API credits, and never falls back to a paid provider. It still uses your computer's electricity and requires several GB of downloads and storage. Model accuracy is limited; microscope interpretations are educational, not diagnoses or validated organism identification.
+
+The portable runtime and model live under ignored `work/local-ai/`. Set `AI_PROVIDER=ollama` and `OLLAMA_MODEL=gemma3:4b` in `.env.local`. Existing OpenAI credentials are ignored in this mode. After setup, start with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1
+```
+
+This command starts Ollama bound to loopback and the local Next.js app. Keep the computer on while using it. The first response can take a few minutes; use Stop to cancel chat. To free model memory, run `work/local-ai/runtime/ollama.exe stop gemma3:4b`. To stop the web app, press Ctrl+C in its terminal.
+
+You can also double-click `Start BioUniverse.cmd` in the project folder. Runtime: Ollama 0.33.3; model: Gemma 3 4B Q4_K_M. Both downloads were verified against their official SHA-256 checksums. The live chat request completed locally on the RTX 3050 laptop, including first-load initialization in about two minutes. Automated validation covers 21 tests. Live microscope analysis also returned a validated result; the local workflow describes visible features first, then structures those observations to reduce unsupported classifications. Live image-test sample: [Onion epidermis](https://commons.wikimedia.org/wiki/File:Onion_epidermis.jpg) by SaraKasa, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stored only in the ignored `work/` folder; the app resizes the upload for analysis.
+
+Local AI works at `http://localhost:3000`; the hosted Sites URL cannot reach this laptop's loopback service. No local service is exposed to the Internet. `lib/local-ai.ts` implements bounded streaming and validates microscope JSON against the same schema as the cloud provider. Run `npm test` for local stream completion and error tests. The OpenAI instructions below apply only if you explicitly select the paid provider later.
+
 A purple, dark-theme biology exploration platform with an interactive 3D microorganism universe and AI-assisted microscope image analysis. Plant Analysis and X-Ray Analysis are deliberately marked **Coming Soon**.
 
 ## BioAI-first exploration (updated scope)
@@ -160,4 +176,5 @@ For Sites hosting, the regular `npm run build` produces a Cloudflare-compatible 
 - Confirm Plant Analysis and X-Ray Analysis remain clearly unavailable.
 
 Future roadmap: validate microscopy usefulness with expert review first, then evaluate Plant Analysis and X-Ray Analysis independently. None is implemented in this MVP.
+
 

@@ -1,4 +1,6 @@
 import { getOpenAI } from '@/lib/openai';
+import { hasValidOrigin } from '@/lib/request-origin';
+import { isLocalAI, localChat, localAIError } from '@/lib/local-ai';
 import { chatRequestSchema, bioaiPrompt, createChatStream } from '@/lib/bioai';
 export const maxDuration = 100;
 const fail = (error: string, status: number) =>
@@ -7,8 +9,7 @@ const fail = (error: string, status: number) =>
     { status, headers: { 'Cache-Control': 'no-store' } },
   );
 export async function POST(request: Request) {
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin)
+  if (!hasValidOrigin(request))
     return fail('Please send your question from BioUniverse.', 403);
   let input;
   try {
@@ -40,14 +41,15 @@ export async function POST(request: Request) {
       400,
     );
   }
-  const ai = getOpenAI();
-  if (!ai)
+  const local = isLocalAI();
+  const ai = local ? null : getOpenAI();
+  if (!local && !ai)
     return fail(
       'BioAI is not connected yet. The site owner needs to finish setup before you can chat.',
       503,
     );
   const abort = new AbortController();
-  const timeout = setTimeout(() => abort.abort(), 85000);
+  const timeout = setTimeout(() => abort.abort(), local ? 300000 : 85000);
   const onAbort = () => abort.abort();
   request.signal.addEventListener('abort', onAbort, { once: true });
   const cleanup = () => {
@@ -56,17 +58,19 @@ export async function POST(request: Request) {
     abort.abort();
   };
   try {
-    const stream = await ai.client.responses.create(
-      {
-        model: ai.model,
-        instructions: bioaiPrompt,
-        input: input.messages,
-        stream: true,
-        store: false,
-        max_output_tokens: 2400,
-      },
-      { signal: abort.signal },
-    );
+    const stream = local
+      ? await localChat(input.messages, abort.signal)
+      : await ai!.client.responses.create(
+          {
+            model: ai!.model,
+            instructions: bioaiPrompt,
+            input: input.messages,
+            stream: true,
+            store: false,
+            max_output_tokens: 2400,
+          },
+          { signal: abort.signal },
+        );
     return new Response(createChatStream(stream, cleanup), {
       headers: {
         'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -80,7 +84,9 @@ export async function POST(request: Request) {
       kind: error instanceof Error ? error.name : 'UnknownError',
     });
     return fail(
-      'BioAI couldn’t connect right now. Please try again in a moment.',
+      local
+        ? localAIError
+        : 'BioAI couldn’t connect right now. Please try again in a moment.',
       502,
     );
   }

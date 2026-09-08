@@ -6,6 +6,8 @@ import {
 } from '@/lib/microscope-schema';
 import { microscopePrompt } from '@/lib/microscope-prompt';
 import { getOpenAI } from '@/lib/openai';
+import { hasValidOrigin } from '@/lib/request-origin';
+import { isLocalAI, localAnalysis, localAIError } from '@/lib/local-ai';
 import { inspectImage, MAX_REQUEST_BYTES } from '@/lib/image-validation';
 export const maxDuration = 100;
 const fail = (message: string, status = 400) =>
@@ -39,8 +41,7 @@ async function limitedBody(request: Request) {
   }).formData();
 }
 export async function POST(request: Request) {
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin)
+  if (!hasValidOrigin(request))
     return fail('Please submit your image from BioUniverse.', 403);
   let data: FormData;
   try {
@@ -68,16 +69,24 @@ export async function POST(request: Request) {
       "We couldn't read this image or its details. Please try another file and check your details.",
     );
   }
-  const ai = getOpenAI();
-  if (!ai)
+  const local = isLocalAI();
+  const ai = local ? null : getOpenAI();
+  if (!local && !ai)
     return fail(
       'Analysis is not available yet. The site owner needs to finish setup. Please try again later.',
       503,
     );
   try {
-    const response = await ai.client.responses.parse(
+    if (local)
+      return Response.json(
+        await localAnalysis(bytes, context, request.signal),
+        {
+          headers: { 'Cache-Control': 'no-store' },
+        },
+      );
+    const response = await ai!.client.responses.parse(
       {
-        model: ai.model,
+        model: ai!.model,
         instructions: microscopePrompt,
         store: false,
         input: [
@@ -109,7 +118,9 @@ export async function POST(request: Request) {
       kind: error instanceof Error ? error.name : 'UnknownError',
     });
     return fail(
-      "BioUniverse couldn't complete the analysis right now. Please try again.",
+      local
+        ? localAIError
+        : "BioUniverse couldn't complete the analysis right now. Please try again.",
       502,
     );
   }

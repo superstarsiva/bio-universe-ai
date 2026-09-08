@@ -77,14 +77,26 @@ const prompts = [
     color: 'blue',
   },
 ];
-export function BioWorkspace({ initialTool = 'chat' }: { initialTool?: Tool }) {
+export function BioWorkspace({
+  initialTool = 'chat',
+  localMode = false,
+}: {
+  initialTool?: Tool;
+  localMode?: boolean;
+}) {
   return (
     <SidebarProvider className="bio-workspace">
-      <WorkspaceContent initialTool={initialTool} />
+      <WorkspaceContent initialTool={initialTool} localMode={localMode} />
     </SidebarProvider>
   );
 }
-function WorkspaceContent({ initialTool }: { initialTool: Tool }) {
+function WorkspaceContent({
+  initialTool,
+  localMode,
+}: {
+  initialTool: Tool;
+  localMode: boolean;
+}) {
   const [tool, setTool] = useState<Tool>(initialTool);
   const [labVisited, setLabVisited] = useState(initialTool === 'microscope');
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -175,7 +187,7 @@ function WorkspaceContent({ initialTool }: { initialTool: Tool }) {
         ...previous,
         { id, question: clean, answer: '', status: 'loading' },
       ]);
-    const timeout = setTimeout(() => abort.abort(), 95000);
+    const timeout = setTimeout(() => abort.abort(), 310000);
     let answer = '';
     let completed = false;
     try {
@@ -602,8 +614,11 @@ function WorkspaceContent({ initialTool }: { initialTool: Tool }) {
             )}
             <p className="chat-fineprint">
               <ShieldCheck size={12} /> Educational exploration, not medical
-              advice. Questions are sent to the AI service. Chats last for this
-              visit.
+              advice.{' '}
+              {localMode
+                ? 'Local AI · No API credits. Questions stay on this computer.'
+                : 'Questions are sent to the AI service.'}{' '}
+              Chats last for this visit.
             </p>
           </div>
         </section>
@@ -623,7 +638,7 @@ function WorkspaceContent({ initialTool }: { initialTool: Tool }) {
                 at a time.
               </p>
             </div>
-            <MicroscopeAnalyzer />
+            <MicroscopeAnalyzer localMode={localMode} />
             <p className="lab-disclaimer">
               Educational and research prototype. AI image interpretations are
               not clinical diagnoses and should not replace professional or

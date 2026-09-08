@@ -59,7 +59,11 @@ type Phase =
   | 'error'
   | 'poor_image'
   | 'unsupported_image';
-export function MicroscopeAnalyzer() {
+export function MicroscopeAnalyzer({
+  localMode = false,
+}: {
+  localMode?: boolean;
+}) {
   const [selected, setSelected] = useState<Selected | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [context, setContext] = useState<ImageContext>(() =>
@@ -151,7 +155,7 @@ export function MicroscopeAnalyzer() {
     setError('');
     setStep(0);
     setPhase('analyzing');
-    const timeout = setTimeout(() => abort.abort(), 95000);
+    const timeout = setTimeout(() => abort.abort(), 310000);
     try {
       const form = new FormData();
       form.append('image', selected.file);
@@ -353,8 +357,9 @@ export function MicroscopeAnalyzer() {
           <div className="privacy-note">
             <ShieldCheck size={16} />
             <p>
-              Your image is sent to the AI service when you select Analyze
-              Image. Avoid including identifying information.
+              {localMode
+                ? 'Local AI · Your image is analyzed on this computer. No API credits are used. The first analysis may take a few minutes.'
+                : 'Your image is sent to the AI service when you select Analyze Image. Avoid including identifying information.'}
             </p>
           </div>
           {!result && (

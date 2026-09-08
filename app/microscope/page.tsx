@@ -1,5 +1,7 @@
 import { MicroscopeAnalyzer } from '@/components/microscope-analyzer';
+import { isLocalAI } from '@/lib/local-ai';
 export const metadata = { title: 'Microscope Analysis — BioUniverse' };
+export const dynamic = 'force-dynamic';
 export default function MicroscopePage() {
   return (
     <main id="main" className="container analyzer-page">
@@ -16,7 +18,7 @@ export default function MicroscopePage() {
           Educational and research prototype.
         </span>
       </div>
-      <MicroscopeAnalyzer />
+      <MicroscopeAnalyzer localMode={isLocalAI()} />
     </main>
   );
 }
