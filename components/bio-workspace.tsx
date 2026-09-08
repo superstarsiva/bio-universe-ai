@@ -414,7 +414,7 @@ function WorkspaceContent({
           </Link>
         </header>
         {previewMode && (
-          <p className="online-preview-note" role="status">
+          <p className="online-preview-note">
             Online preview · Explore the site. Live chat and image analysis
             currently run only on the creator’s laptop.
           </p>
@@ -668,3 +668,4 @@ function WorkspaceContent({
     </>
   );
 }
+
