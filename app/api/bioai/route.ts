@@ -1,4 +1,5 @@
 import { getOpenAI } from '@/lib/openai';
+import { isOnlinePreview, previewMessage } from '@/lib/preview-mode';
 import { hasValidOrigin } from '@/lib/request-origin';
 import { isLocalAI, localChat, localAIError } from '@/lib/local-ai';
 import { chatRequestSchema, bioaiPrompt, createChatStream } from '@/lib/bioai';
@@ -9,6 +10,7 @@ const fail = (error: string, status: number) =>
     { status, headers: { 'Cache-Control': 'no-store' } },
   );
 export async function POST(request: Request) {
+  if (isOnlinePreview()) return fail(previewMessage, 503);
   if (!hasValidOrigin(request))
     return fail('Please send your question from BioUniverse.', 403);
   let input;

@@ -80,22 +80,30 @@ const prompts = [
 export function BioWorkspace({
   initialTool = 'chat',
   localMode = false,
+  previewMode = false,
 }: {
   initialTool?: Tool;
   localMode?: boolean;
+  previewMode?: boolean;
 }) {
   return (
     <SidebarProvider className="bio-workspace">
-      <WorkspaceContent initialTool={initialTool} localMode={localMode} />
+      <WorkspaceContent
+        initialTool={initialTool}
+        localMode={localMode}
+        previewMode={previewMode}
+      />
     </SidebarProvider>
   );
 }
 function WorkspaceContent({
   initialTool,
   localMode,
+  previewMode,
 }: {
   initialTool: Tool;
   localMode: boolean;
+  previewMode: boolean;
 }) {
   const [tool, setTool] = useState<Tool>(initialTool);
   const [labVisited, setLabVisited] = useState(initialTool === 'microscope');
@@ -153,6 +161,7 @@ function WorkspaceContent({
     [],
   );
   async function send(question: string, retryId?: string) {
+    if (previewMode) return;
     const clean = question.trim();
     if (busy.current || !clean) return;
     if (clean.length > 4000) {
@@ -404,6 +413,12 @@ function WorkspaceContent({
             About BioUniverse <ArrowUpRight size={14} />
           </Link>
         </header>
+        {previewMode && (
+          <p className="online-preview-note" role="status">
+            Online preview · Explore the site. Live chat and image analysis
+            currently run only on the creator’s laptop.
+          </p>
+        )}
         <section
           className={`bio-chat-area ${turns.length ? 'has-conversation' : ''}`}
           hidden={tool !== 'chat'}
@@ -569,7 +584,7 @@ function WorkspaceContent({
                     className="send-question"
                     type="submit"
                     aria-label="Send question"
-                    disabled={!draft.trim()}
+                    disabled={previewMode || !draft.trim()}
                   >
                     <ArrowUp size={21} />
                   </button>
@@ -638,7 +653,10 @@ function WorkspaceContent({
                 at a time.
               </p>
             </div>
-            <MicroscopeAnalyzer localMode={localMode} />
+            <MicroscopeAnalyzer
+              localMode={localMode}
+              previewMode={previewMode}
+            />
             <p className="lab-disclaimer">
               Educational and research prototype. AI image interpretations are
               not clinical diagnoses and should not replace professional or

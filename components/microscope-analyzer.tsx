@@ -61,8 +61,10 @@ type Phase =
   | 'unsupported_image';
 export function MicroscopeAnalyzer({
   localMode = false,
+  previewMode = false,
 }: {
   localMode?: boolean;
+  previewMode?: boolean;
 }) {
   const [selected, setSelected] = useState<Selected | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -146,6 +148,7 @@ export function MicroscopeAnalyzer({
     }
   }
   async function analyze() {
+    if (previewMode) return;
     if (!selected || busy.current) return;
     busy.current = true;
     const current = ++sequence.current;
@@ -357,9 +360,11 @@ export function MicroscopeAnalyzer({
           <div className="privacy-note">
             <ShieldCheck size={16} />
             <p>
-              {localMode
-                ? 'Local AI · Your image is analyzed on this computer. No API credits are used. The first analysis may take a few minutes.'
-                : 'Your image is sent to the AI service when you select Analyze Image. Avoid including identifying information.'}
+              {previewMode
+                ? 'Online preview: you can preview your image here. Live analysis runs only on the creator’s laptop; your image is not submitted.'
+                : localMode
+                  ? 'Local AI · Your image is analyzed on this computer. No API credits are used. The first analysis may take a few minutes.'
+                  : 'Your image is sent to the AI service when you select Analyze Image. Avoid including identifying information.'}
             </p>
           </div>
           {!result && (
@@ -450,7 +455,7 @@ export function MicroscopeAnalyzer({
               ) : (
                 <button
                   className="primary-button analyze-button"
-                  disabled={!selected || isBusy}
+                  disabled={previewMode || !selected || isBusy}
                   onClick={() => void analyze()}
                 >
                   Analyze Image <ArrowRight size={18} />

@@ -3002,3 +3002,5 @@ body {
     min-height: 32px;
   }
 }
+
+.online-preview-note { margin: 0; padding: 12px 20px; color: #ddd1ff; background: #251739; border-bottom: 1px solid #503568; font-size: 13px; line-height: 1.5; }

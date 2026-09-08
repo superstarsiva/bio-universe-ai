@@ -6,6 +6,7 @@ import {
 } from '@/lib/microscope-schema';
 import { microscopePrompt } from '@/lib/microscope-prompt';
 import { getOpenAI } from '@/lib/openai';
+import { isOnlinePreview, previewMessage } from '@/lib/preview-mode';
 import { hasValidOrigin } from '@/lib/request-origin';
 import { isLocalAI, localAnalysis, localAIError } from '@/lib/local-ai';
 import { inspectImage, MAX_REQUEST_BYTES } from '@/lib/image-validation';
@@ -41,6 +42,7 @@ async function limitedBody(request: Request) {
   }).formData();
 }
 export async function POST(request: Request) {
+  if (isOnlinePreview()) return fail(previewMessage, 503);
   if (!hasValidOrigin(request))
     return fail('Please submit your image from BioUniverse.', 403);
   let data: FormData;
